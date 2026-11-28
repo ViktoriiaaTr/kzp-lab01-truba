@@ -9,23 +9,19 @@ public final class Calculator {
 
     public static ExchangeSummary calculate(List<ExchangeOperation> records) {
         int validCount = records.size();
-
         if (validCount == 0) {
             return new ExchangeSummary(0, 0.0, 0.0, 0);
         }
-
         double totalEquivalent = 0.0;
         double sumRate = 0.0;
         int buyCount = 0;
-
         for (ExchangeOperation record : records) {
-            totalEquivalent += record.getAmount() * record.getRate();
+            totalEquivalent += Math.abs(record.uahValue());
             sumRate += record.getRate();
-            if (record.isBuy()) {
+            if (record.getKind() == OperationKind.PURCHASE) {
                 buyCount++;
             }
         }
-
         double averageRate = sumRate / validCount;
         return new ExchangeSummary(validCount, totalEquivalent, averageRate, buyCount);
     }
