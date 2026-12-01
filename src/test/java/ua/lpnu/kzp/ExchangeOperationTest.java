@@ -25,6 +25,32 @@ class ExchangeOperationTest {
     }
 
     @Test
+    void createsPurchaseFromFiveFieldCsv() {
+        ExchangeOperation op = ExchangeOperation.fromCsv(
+                "USD;100.0;41.25;2026-11-01;PURCHASE");
+        assertTrue(op instanceof PurchaseOperation);
+        assertEquals(java.time.LocalDate.parse("2026-11-01"), op.getDate());
+        assertEquals(4125.0, op.uahValue(), 0.0001);
+    }
+
+    @Test
+    void createsSaleFromFiveFieldCsv() {
+        ExchangeOperation op = ExchangeOperation.fromCsv(
+                "EUR;50.0;44.10;2026-11-02;SALE");
+        assertTrue(op instanceof SaleOperation);
+        assertEquals(java.time.LocalDate.parse("2026-11-02"), op.getDate());
+        assertEquals(-2205.0, op.uahValue(), 0.0001);
+    }
+
+    @Test
+    void rejectsInvalidDateAndOperationKind() {
+        assertThrows(IllegalArgumentException.class,
+                () -> ExchangeOperation.fromCsv("USD;10;41;2026-99-99;PURCHASE"));
+        assertThrows(IllegalArgumentException.class,
+                () -> ExchangeOperation.fromCsv("USD;10;41;2026-11-01;EXCHANGE"));
+    }
+
+    @Test
     void rejectsBlankCurrency() {
         assertThrows(IllegalArgumentException.class,
                 () -> ExchangeOperation.fromCsv(" ;100;41.5;true"));
