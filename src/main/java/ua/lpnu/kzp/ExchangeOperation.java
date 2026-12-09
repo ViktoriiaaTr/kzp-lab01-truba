@@ -2,8 +2,12 @@ package ua.lpnu.kzp;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Базовий тип валютної операції обмінного пункту.
@@ -14,11 +18,23 @@ public abstract class ExchangeOperation {
     /** Службове значення дати для сумісності зі старими чотирипольовими CSV-записами. */
     static final LocalDate LEGACY_DATE = LocalDate.MIN;
 
+    @CsvColumn("валюта")
     private final String currency;
+
+    @CsvColumn("сума")
     private final double amount;
+
+    @CsvColumn("курс")
     private final double rate;
+
+    @CsvColumn("дата")
     private final LocalDate date;
+
+    @CsvColumn("вид")
     private final OperationKind kind;
+
+    private static final Set<String> CSV_COLUMNS = Set.of(
+            "валюта", "сума", "курс", "дата", "вид");
 
     /**
      * Ініціалізує поля базового класу. Валідацію виконують final-підтипи
@@ -97,6 +113,73 @@ public abstract class ExchangeOperation {
         OperationKind kind = parseKind(fields[4]);
         return create(currency, amount, rate, date, kind);
     }
+
+    /**
+     * Відновлює валютну операцію з одного логічного CSV-запису.
+     * Заголовок використовується для зіставлення значень, тому порядок колонок
+     * може відрізнятися від порядку, який використовує експортер.
+     *
+     * @param headers назви CSV-стовпців із першого запису документа
+     * @param values значення одного CSV-запису
+     * @return відповідний поліморфний підтип купівлі або продажу
+     * @throws DataStorageException якщо заголовок, кількість полів або значення некоректні
+     */
+    
+public static ExchangeOperation fromCsvFields(
+        List<String> headers, List<String> values) throws DataStorageException {
+    if (headers == null || values == null) {
+        throw new DataStorageException("Заголовок і значення CSV не можуть бути null");
+    }
+    if (headers.size() != values.size()) {
+        throw new DataStorageException("Кількість значень не відповідає заголовку CSV");
+    }
+
+    Map<String, Integer> positions = new HashMap<>();
+    for (int i = 0; i < headers.size(); i++) {
+        String header = headers.get(i);
+        if (header == null || positions.putIfAbsent(header, i) != null) {
+            throw new DataStorageException(
+                    "CSV містить порожню або повторювану назву стовпця");
+        }
+    }
+
+    if (headers.size() != CSV_COLUMNS.size()
+            || !positions.keySet().equals(CSV_COLUMNS)) {
+        throw new DataStorageException(
+                "Очікуються стовпці: " + CSV_COLUMNS + "; отримано: " + headers);
+    }
+
+    String currency = values.get(positions.get("валюта"));
+    String amountValue = values.get(positions.get("сума"));
+    String rateValue = values.get(positions.get("курс"));
+    String dateValue = values.get(positions.get("дата"));
+    String kindValue = values.get(positions.get("вид"));
+
+    if (currency == null || amountValue == null || rateValue == null
+            || dateValue == null || kindValue == null) {
+        throw new DataStorageException(
+                "CSV-запис містить відсутнє значення");
+    }
+
+    try {
+        double amount = Double.parseDouble(amountValue.trim());
+        double rate = Double.parseDouble(rateValue.trim());
+        LocalDate date = LocalDate.parse(dateValue.trim());
+        OperationKind kind = OperationKind.valueOf(
+                kindValue.trim().toUpperCase(Locale.ROOT));
+
+        return create(currency, amount, rate, date, kind);
+    } catch (NumberFormatException exception) {
+        throw new DataStorageException(
+                "Поле сума або курс має містити коректне число", exception);
+    } catch (DateTimeParseException exception) {
+        throw new DataStorageException(
+                "Поле дата має бути у форматі YYYY-MM-DD", exception);
+    } catch (IllegalArgumentException exception) {
+        throw new DataStorageException(
+                "Некоректне значення валютної операції", exception);
+    }
+}
 
     private static ExchangeOperation fromLegacyCsv(String[] fields) {
         String currency = fields[0].trim();
