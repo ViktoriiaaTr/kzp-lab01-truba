@@ -16,3 +16,25 @@ target/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Результати Java-застосунку
+out/
+
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Python packaging/build artifacts
+build/
+dist/
+*.egg-info/
+
+# Результати Python-застосунку
+python/lab06/reports/

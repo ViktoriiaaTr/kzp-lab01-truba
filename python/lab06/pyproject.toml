@@ -1,0 +1,48 @@
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lab06"
+version = "0.1.0"
+description = "Лабораторна робота №6: Обмінний пункт (варіант 23)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2",
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+kzp-lab06 = "cli:main"
+
+[tool.setuptools]
+py-modules = [
+    "analysis",
+    "cli",
+    "errors",
+    "loader",
+    "reporting",
+]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+exclude = [".venv", ".venv-wheel", "build", "dist", "*.egg-info"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
