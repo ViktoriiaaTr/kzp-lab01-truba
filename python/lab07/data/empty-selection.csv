@@ -1,0 +1,3 @@
+currency,amount,rate,date,kind
+USD,100.00,41.50,2026-12-01,PURCHASE
+EUR,50.00,45.00,2026-12-02,SALE
